@@ -9,7 +9,7 @@ crons = ["*/5 * * * *"]
 # 先执行 `npx wrangler kv namespace create STATUS_KV` 获取 ID，再填入下方
 [[kv_namespaces]]
 binding = "STATUS_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "5927f266236e42969cad3dcdfd6adbf5"
 
 [observability]
 enabled = true
