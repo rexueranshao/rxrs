@@ -1,0 +1,15 @@
+name = "rxrs-status"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+
+# 每 5 分钟执行一次检测（免费额度内约 288 次/天写入）
+[triggers]
+crons = ["*/5 * * * *"]
+
+# 先执行 `npx wrangler kv namespace create STATUS_KV` 获取 ID，再填入下方
+[[kv_namespaces]]
+binding = "STATUS_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[observability]
+enabled = true
