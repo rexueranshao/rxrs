@@ -141,6 +141,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 .overall.down{border:1px solid rgba(231,76,60,.25);background:rgba(231,76,60,.08)}
 .overall svg{width:26px;height:26px;flex:none}
 .overall.ok svg{color:var(--ok)}.overall.warn svg{color:var(--warn)}.overall.down svg{color:var(--down)}
+.overall .hint{font-size:12px;font-weight:400;opacity:.75;margin-top:2px}
 .group{margin-bottom:30px}
 .group-title{margin:0 0 12px;font-size:19px;font-weight:600;color:var(--heading)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -218,7 +219,7 @@ a.name:hover{color:var(--ok)}
       var r=history[i].r&&history[i].r[id];
       if(r){total++;if(r.up)up++;}
     }
-    if(!total) return {text:'100%',num:100};
+    if(!total) return {text:'—',num:0};
     var n=up/total*100;
     return {text:(n>=99.995?'100%':n.toFixed(2)+'%'),num:n};
   }
@@ -240,13 +241,28 @@ a.name:hover{color:var(--ok)}
   function render(d){
     data=d;
     var history=d.history||[], groups=d.groups||[], latest=history.length?history[history.length-1].r:{};
-    var allUp=true, anyUp=false, count=0;
-    groups.forEach(function(g){g.monitors.forEach(function(m){count++;if(latest[m.id]&&latest[m.id].up)anyUp=true;else allUp=false;});});
-    var kind=allUp?'ok':(anyUp?'warn':'down');
-    var label=allUp?'所有系统运行正常':(anyUp?'部分服务出现异常':'服务暂时不可用');
+    // 总体状态只由业务站点决定；"网络可达性"是诊断项，不参与结论
+    var core=[], diag=[];
+    groups.forEach(function(g){g.monitors.forEach(function(m){(m.mode==='reach'?diag:core).push(m);});});
+    var coreUp=0, diagUp=0;
+    core.forEach(function(m){if(latest[m.id]&&latest[m.id].up)coreUp++;});
+    diag.forEach(function(m){if(latest[m.id]&&latest[m.id].up)diagUp++;});
+    var kind, label, hint='';
+    if(!history.length){
+      kind='warn'; label='等待首次检测…'; hint='首个检测周期（最多 5 分钟）结束后自动更新';
+    } else if(coreUp===core.length){
+      kind='ok'; label='所有系统运行正常';
+    } else if(coreUp>0){
+      kind='warn'; label='部分服务出现异常'; hint=coreUp+' / '+core.length+' 个主站服务正常';
+    } else {
+      kind='down'; label='所有服务不可用';
+      if(diag.length&&diagUp===diag.length) hint='出口网络检测正常，问题可能出在目标站点';
+      else if(diag.length&&diagUp===0) hint='出口网络检测也不可用，请检查监控节点网络';
+      else hint='请检查目标站点与监控节点网络';
+    }
     var ov=document.getElementById('overall');
     ov.className='overall '+kind;
-    ov.innerHTML=icon(kind)+'<span>'+label+'</span>';
+    ov.innerHTML=icon(kind)+'<div><div>'+label+'</div>'+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>';
     var html='';
     groups.forEach(function(g){
       html+='<section class="group"><h2 class="group-title">'+esc(g.name)+'</h2><div class="grid">';
